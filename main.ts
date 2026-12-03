@@ -22,7 +22,7 @@
  * to /output/entry.txt.
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 const OUTPUT_PATH = "/output/entry.txt";
@@ -88,7 +88,11 @@ function main(): void {
   // Write exactly the word: no trailing newline, no explanation, no
   // punctuation — the file is the entry, and the entry is one word.
   mkdirSync(dirname(OUTPUT_PATH), { recursive: true });
-  writeFileSync(OUTPUT_PATH, winner.word, "utf8");
+  // Atomic write: write to a temp file in the same directory, then rename,
+  // so a crash mid-write can never leave a partial entry behind.
+  const tmpPath = `${OUTPUT_PATH}.tmp`;
+  writeFileSync(tmpPath, winner.word, "utf8");
+  renameSync(tmpPath, OUTPUT_PATH);
 
   // Verify what was actually written, byte for byte.
   const written = readFileSync(OUTPUT_PATH, "utf8");
